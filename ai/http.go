@@ -106,3 +106,32 @@ func (c *Client) setHeaders(req *http.Request) {
 		req.Header.Set(k, v)
 	}
 }
+
+// doListModelsRequest 执行获取模型列表请求
+func (c *Client) doListModelsRequest(ctx context.Context) (*ModelsResponse, error) {
+	url := fmt.Sprintf("%s/v1/models", c.config.BaseURL)
+	httpReq, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	c.setHeaders(httpReq)
+
+	resp, err := c.http.Do(httpReq)
+	if err != nil {
+		return nil, fmt.Errorf("request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("API error %d: %s", resp.StatusCode, string(body))
+	}
+
+	var response ModelsResponse
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	return &response, nil
+}

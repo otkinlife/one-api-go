@@ -52,3 +52,8 @@ func (c *Client) SetConfig(config *Config) {
 func (c *Client) GetConfig() *Config {
 	return c.config
 }
+
+// ListModels 获取可用模型列表
+func (c *Client) ListModels(ctx context.Context) (*ModelsResponse, error) {
+	return c.doListModelsRequest(ctx)
+}

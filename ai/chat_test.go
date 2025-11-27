@@ -455,6 +455,37 @@ func getTestModel(modelType string) string {
 	return "gpt-4.1" // 默认模型
 }
 
+// TestListModels 测试获取模型列表
+func TestListModels(t *testing.T) {
+	ctx := context.Background()
+
+	resp, err := testClient.ListModels(ctx)
+	if err != nil {
+		t.Logf("获取模型列表失败 (这在没有有效API密钥时是正常的): %v", err)
+		return
+	}
+
+	if resp.Object != "list" {
+		t.Errorf("期望 object 为 'list', 实际为 '%s'", resp.Object)
+	}
+
+	t.Logf("模型列表测试通过")
+	t.Logf("共获取到 %d 个模型", len(resp.Data))
+
+	// 打印前10个模型
+	count := len(resp.Data)
+	if count > 10 {
+		count = 10
+	}
+	for i := 0; i < count; i++ {
+		model := resp.Data[i]
+		t.Logf("- %s (owned_by: %s)", model.ID, model.OwnedBy)
+	}
+	if len(resp.Data) > 10 {
+		t.Logf("... 还有 %d 个模型", len(resp.Data)-10)
+	}
+}
+
 // TestMain 测试主函数
 func TestMain(m *testing.M) {
 	fmt.Println("开始运行OpenAI客户端测试...")
