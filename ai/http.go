@@ -10,6 +10,8 @@ import (
 	"log"
 	"net/http"
 	"time"
+
+	http2curl "moul.io/http2curl/v2"
 )
 
 // doChatRequest 执行聊天请求
@@ -37,6 +39,9 @@ func (c *Client) doChatRequest(ctx context.Context, req *ChatRequest) (*ChatResp
 	}
 
 	c.setHeaders(httpReq)
+
+	curlCmd, _ := http2curl.GetCurlCommand(httpReq)
+	log.Printf("[doChatRequest] %s", curlCmd)
 
 	start := time.Now()
 	resp, err := c.http.Do(httpReq)
