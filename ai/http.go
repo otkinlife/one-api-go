@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"time"
 )
 
 // doChatRequest 执行聊天请求
@@ -27,27 +29,47 @@ func (c *Client) doChatRequest(ctx context.Context, req *ChatRequest) (*ChatResp
 	}
 
 	url := fmt.Sprintf("%s/v1/chat/completions", c.config.BaseURL)
+
 	httpReq, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonData))
 	if err != nil {
+		log.Printf("[doChatRequest] 创建HTTP请求失败: %v", err)
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
 	c.setHeaders(httpReq)
 
+	start := time.Now()
 	resp, err := c.http.Do(httpReq)
+	elapsed := time.Since(start)
 	if err != nil {
+		log.Printf("[doChatRequest] 请求发送失败, 耗时=%v, err=%v", elapsed, err)
 		return nil, fmt.Errorf("request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
+	log.Printf("[doChatRequest] 收到响应, status=%d, 耗时=%v", resp.StatusCode, elapsed)
+
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
+		log.Printf("[doChatRequest] API返回错误, status=%d, body=%s", resp.StatusCode, string(body))
 		return nil, fmt.Errorf("API error %d: %s", resp.StatusCode, string(body))
 	}
 
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		log.Printf("[doChatRequest] 读取响应体失败: %v", err)
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+
 	var response ChatResponse
-	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+	if err := json.Unmarshal(body, &response); err != nil {
+		log.Printf("[doChatRequest] 解析响应JSON失败: %v, body=%s", err, string(body))
 		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	if response.Usage != nil {
+		log.Printf("[doChatRequest] Token用量: prompt=%d, completion=%d, total=%d",
+			response.Usage.PromptTokens, response.Usage.CompletionTokens, response.Usage.TotalTokens)
 	}
 
 	return &response, nil
